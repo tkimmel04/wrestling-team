@@ -1,22 +1,15 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Redirect } from 'expo-router';
+import { ActivityIndicator, Text, View } from 'react-native';
+
+import { Heading, Screen, uiStyles } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
+import { isConfigured } from '@/lib/supabase';
 
 export default function Index() {
-  return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Wrestling Team</Text>
-      <Text style={styles.subtitle}>Team schedules, rosters, and wrestler updates.</Text>
-    </View>
-  );
+  const { session, loading } = useAuth();
+  if (!isConfigured) {
+    return <Screen><Heading title="Wrestling Team" subtitle="Your team starts here." /><View style={uiStyles.card}><Text style={uiStyles.cardTitle}>Connect the backend</Text><Text style={uiStyles.small}>Create a Supabase project, run supabase/schema.sql, and fill in .env. The README has the setup steps.</Text></View></Screen>;
+  }
+  if (loading) return <Screen><ActivityIndicator /></Screen>;
+  return <Redirect href={session ? '/home' : '/sign-in'} />;
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
-    backgroundColor: "#f7f8fa",
-  },
-  title: { fontSize: 28, fontWeight: "700", color: "#18212e" },
-  subtitle: { marginTop: 12, fontSize: 16, color: "#475569", textAlign: "center" },
-});
