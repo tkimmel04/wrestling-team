@@ -1,6 +1,18 @@
-# Wrestling Team
+# WrestleOff
 
-Expo SDK 58 + React Native + TypeScript mobile app for iOS and Android. This first feature adds email accounts, coach/wrestler/parent roles, team creation, and joining a team with an invite code. Supabase provides authentication and a Postgres database with Row Level Security.
+Expo SDK 58 + React Native + TypeScript mobile app for iOS and Android. This first feature adds email accounts, team-specific roles, team creation, and joining a team with an invite code. Supabase provides authentication and a Postgres database with Row Level Security.
+
+## Upgrade an existing project
+
+Run `supabase/migrations/001_team_roles.sql` once in the Supabase SQL Editor before using the updated app. Existing clients must update too. Owners become admins. Existing wrestlers keep their memberships. Review legacy parents and non-owner coaches with `select * from public.team_members where role = 'member'`. They keep ordinary team access. Fresh projects skip this migration.
+
+After migration 001, run `supabase/migrations/002_team_logos.sql` once for existing projects. Fresh projects use schema.sql alone. Owners can select an image on the team card. Members can read the resized PNG (192 pixels maximum per side). Test with an owner and a wrestler on the same team, then confirm a nonmember cannot read the logo.
+
+## Team calendar
+
+Existing projects run supabase/migrations/003_team_events.sql once after the earlier migrations. Fresh projects use schema.sql alone. Owners add events from a selected date. Use Add weigh-in on an existing event to link it. Calendar shows all joined teams by default. Team cards open a filtered schedule. For practices, turn on Repeat weekly, choose weekdays and 1 to 52 weeks, then review or skip dates. Each week starts on the selected date. Saved occurrences are independent events in local time. All team members can read the schedule. Keep individual weights out of comments.
+
+To verify, create a practice and linked weigh-in as owner, refresh as a wrestler and confirm both appear without creation controls. Check that another team cannot read them and a wrestler cannot insert events.
 
 ## Connect Supabase
 
@@ -25,12 +37,12 @@ Scan the QR code with Expo Go. On a physical iPhone, sign in to the same Expo ac
 
 ## First flow
 
-- Create an account as a coach, wrestler, or parent. A separate profile row captures the selected role at signup.
-- A coach creates a team and sees its 16-character invite code on the home screen.
-- Another account uses that code to join the team. Members see their joined teams.
+- Create one account. You can coach one team and wrestle for another.
+- Any signed-in user can create a team, become its admin, and see its 16-character invite code on the home screen.
+- Another account uses that code to join the team as a wrestler. Members see their joined teams.
 - Signing out and reopening the app retains or clears the session as expected.
 
-The team calendar, roster details, weight history, and parent-to-wrestler linking are next. **Do not invite children under 13 to create accounts yet**; this first beta flow has no parent-managed enrollment or consent process. The role selection is self-reported and is intended for a controlled pilot with known teams. Exact weight records are not collected in this version.
+Roster details, weight history, and parent-to-wrestler linking are next. **Do not invite children under 13 to create accounts yet**; this first beta flow has no parent-managed enrollment or consent process. Exact weight records are not collected in this version.
 
 ## Structure
 

@@ -20,8 +20,8 @@ export default function JoinTeam() {
     finally { setBusy(false); }
   }
 
-  return <Screen>
-    <Heading title="Join a team" subtitle="Enter the invite code your coach shared with you." />
+  return <Screen tab="Teams">
+    <Heading title="Join a team" subtitle="Enter your coach's invite code to join as a wrestler." />
     <Field label="Invite code" value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} maxLength={16} />
     {error ? <Notice error>{error}</Notice> : null}
     <Button title={busy ? 'Joining…' : 'Join team'} disabled={busy || code.trim().length !== 16} onPress={submit} />

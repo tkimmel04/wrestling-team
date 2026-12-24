@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Wrestling Team",
+    "name": "WrestleOff",
     "slug": "wrestling-team",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -25,6 +25,11 @@
     },
     "plugins": [
       "expo-router",
+      ["expo-image-picker", {
+        "photosPermission": "Choose an image for your team logo.",
+        "cameraPermission": false,
+        "microphonePermission": false
+      }],
       [
         "expo-splash-screen",
         {

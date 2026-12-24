@@ -1,10 +1,12 @@
+import { ThemeProvider, useTheme } from '@/components/ui';
 import { Stack } from "expo-router";
 import { AuthProvider, useAuth } from '@/lib/auth';
 
 function Routes() {
+  const { colors } = useTheme();
   const { session } = useAuth();
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name="index" />
       <Stack.Protected guard={!session}>
         <Stack.Screen name="sign-in" />
@@ -12,6 +14,8 @@ function Routes() {
       </Stack.Protected>
       <Stack.Protected guard={Boolean(session)}>
         <Stack.Screen name="home" />
+        <Stack.Screen name="calendar" />
+        <Stack.Screen name="settings" options={{ presentation: "modal" }} />
         <Stack.Screen name="create-team" />
         <Stack.Screen name="join-team" />
       </Stack.Protected>
@@ -20,5 +24,5 @@ function Routes() {
 }
 
 export default function RootLayout() {
-  return <AuthProvider><Routes /></AuthProvider>;
+  return <ThemeProvider><AuthProvider><Routes /></AuthProvider></ThemeProvider>;
 }

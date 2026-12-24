@@ -3,8 +3,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 
 import { supabase } from './supabase';
 
-export type Role = 'coach' | 'wrestler' | 'parent';
-export type Profile = { id: string; display_name: string; role: Role };
+export type Profile = { id: string; display_name: string };
 
 type AuthState = {
   session: Session | null;
@@ -40,7 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!session || !supabase) return;
     let active = true;
-    supabase.from('profiles').select('id, display_name, role').eq('id', session.user.id)
+    supabase.from('profiles').select('id, display_name').eq('id', session.user.id)
       .single().then(({ data, error }) => {
         if (active) {
           setProfile(data as Profile | null);
