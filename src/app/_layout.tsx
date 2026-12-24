@@ -1,8 +1,11 @@
+import { useEffect } from 'react';
+import { prepareAlerts } from '@/lib/notifications';
 import { ThemeProvider, useTheme } from '@/components/ui';
 import { Stack } from "expo-router";
 import { AuthProvider, useAuth } from '@/lib/auth';
 
 function Routes() {
+  useEffect(() => { prepareAlerts().catch(() => undefined); }, []);
   const { colors } = useTheme();
   const { session } = useAuth();
   return (
@@ -15,6 +18,7 @@ function Routes() {
       <Stack.Protected guard={Boolean(session)}>
         <Stack.Screen name="home" />
         <Stack.Screen name="calendar" />
+        <Stack.Screen name="messages" />
         <Stack.Screen name="settings" options={{ presentation: "modal" }} />
         <Stack.Screen name="create-team" />
         <Stack.Screen name="join-team" />

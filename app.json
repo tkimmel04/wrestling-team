@@ -25,6 +25,8 @@
     },
     "plugins": [
       "expo-router",
+      "expo-notifications",
+      "expo-document-picker",
       ["expo-image-picker", {
         "photosPermission": "Choose an image for your team logo.",
         "cameraPermission": false,

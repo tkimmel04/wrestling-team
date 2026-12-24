@@ -38,7 +38,7 @@ export function useTheme() {
   return { ...mode, ...(mode.darkMode ? night : day) };
 }
 
-export function Screen({ children, tab }: { children: ReactNode; tab?: 'Home' | 'Calendar' | 'Teams' }) {
+export function Screen({ children, tab, fixed }: { fixed?: boolean; children: ReactNode; tab?: 'Home' | 'Calendar' | 'Teams' | 'Messages' }) {
   const { styles, colors } = useTheme();
   const [open, setOpen] = useState(false);
   return <SafeAreaView style={styles.safe}>
@@ -54,21 +54,24 @@ export function Screen({ children, tab }: { children: ReactNode; tab?: 'Home' | 
       <Button title="Create a team" secondary onPress={() => { setOpen(false); router.push('/create-team'); }} />
       <Button title="Join a team" secondary onPress={() => { setOpen(false); router.push('/join-team'); }} />
     </View>}
-    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    {fixed ? children : <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       {children}
-    </ScrollView>
+    </ScrollView>}
     {tab && <View style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: colors.line, paddingVertical: 6 }}>
-      {(['Home', 'Calendar'] as const).map(name => {
+      {(['Home', 'Calendar', 'Messages'] as const).map(name => {
         const active = tab === name;
         const tint = active ? '#fff' : colors.muted;
         return <Pressable key={name} accessibilityRole="tab" accessibilityLabel={name} accessibilityState={{ selected: active }}
           onPress={() => {
             setOpen(false);
-            if (!active) router.replace(name === 'Home' ? '/home' : './calendar');
+            if (!active) router.replace(name === 'Home' ? '/home' : name === 'Calendar' ? './calendar' : './messages');
           }} style={{ flex: 1, alignItems: 'center', gap: 3 }}>
           <View style={{ width: 40, height: 40, borderRadius: 20, justifyContent: 'center', alignItems: 'center',
             backgroundColor: active ? colors.blue : colors.surface }}>
-            {name === 'Home' ? <View>
+            {name === 'Messages' ? <View style={{ width: 21, height: 17, borderRadius: 7, borderWidth: 2, borderColor: tint, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 10, height: 2, backgroundColor: tint }} />
+              <View style={{ position: 'absolute', bottom: -5, left: 2, width: 2, height: 5, backgroundColor: tint }} />
+            </View> : name === 'Home' ? <View>
               <View style={{ width: 15, height: 15, borderTopWidth: 2, borderLeftWidth: 2, borderColor: tint, transform: [{ rotate: '45deg' }] }} />
               <View style={{ marginTop: -9, height: 10, borderWidth: 2, borderTopWidth: 0, borderColor: tint }} />
             </View> : <View style={{ width: 19, height: 18, borderRadius: 4, borderWidth: 2, borderColor: tint }}>

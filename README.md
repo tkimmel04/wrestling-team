@@ -52,3 +52,21 @@ Roster details, weight history, and parent-to-wrestler linking are next. **Do no
 - `supabase/schema.sql`: database schema, Row Level Security, and team RPCs.
 
 `EXPO_PUBLIC_` values are visible in the compiled app. The publishable key is designed for this; access restrictions belong in the database policies and functions.
+
+## Messages
+
+Existing Supabase projects run migrations/004_chats.sql and then migrations/005_chat_alerts.sql from the supabase directory, after 001-003. New projects run supabase/schema.sql once. This uses Supabase Storage, Realtime and pg_net. The private chat-files bucket is created by 004. The app uses only the existing publishable key. Never ship a service role key.
+
+Team chat includes all current members, including legacy members, and exposes earlier team messages to new members. Direct and named rooms require both current membership and a participant match. Attachments use a short-lived 60-second download link. Treat links like private data. A file already downloaded cannot be recalled. Limit 10 MB per file. Use the + button to select a file. Messages and uploads currently have no automatic retention period.
+
+### Phone alerts
+
+1. Link the app to your own Expo project with npx eas-cli@latest init if it is not already linked. Confirm extra.eas.projectId in app.json. Choose your own unique Android package and iOS bundle identifier.
+2. Configure [Expo push credentials](https://docs.expo.dev/push-notifications/push-notifications-setup/) for your target platforms. Android needs the matching Firebase configuration and FCM v1 credentials. iOS needs APNs credentials. The database sends to the standard Expo push endpoint. Projects with Expo enhanced push security enabled need server-side authorization added before delivery.
+3. Use npx eas-cli@latest build:configure and build a new phone binary with npx eas-cli@latest build --profile preview --platform android or ios. Expo Go and web do not register for push.
+4. On two signed-in phones, enable Settings > Chat notifications. Send a team message, a DM and a file. Verify the intended recipient sees a generic alert, the sender gets none, and disabling the switch stops alerts. Test a third account outside the private conversation. Sign-out ends registration for the session. Re-enable after signing in again.
+5. Delivery is best effort. Check pg_net responses for Expo errors. No receipt processing or automated retries yet.
+
+### Local SQL test
+
+Run node tests/chat-sql.cjs with the absolute path to a PGlite 0.6.4 dist/index.cjs as its argument. This runs in memory, stubs Supabase auth, storage metadata and the outbound HTTP queue and sends no notifications. It does not validate live service configuration.
