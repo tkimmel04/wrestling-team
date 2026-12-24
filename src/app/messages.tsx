@@ -1,3 +1,5 @@
+import { useUnread } from '@/lib/unread';
+import { SafetyPanel } from '@/components/safety-panel';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Button, Field, Heading, Notice, Screen, useTheme } from '@/components/ui';
@@ -5,7 +7,7 @@ import { Conversation } from '@/components/conversation';
 import { useAuth } from '@/lib/auth';
 import { getSupabase } from '@/lib/supabase';
 
-type Team = { id: string; name: string };
+type Team = { id: string; name: string; role: string };
 type Person = { id: string; display_name: string; role: string };
 type Room = { id: string; title: string; participants: string[]; kind: 'team' | 'group' | 'direct' };
 
@@ -33,6 +35,10 @@ export default function Messages() {
 
 function Inbox({ user, team, teams, choose }: { user: string; team: Team; teams: Team[]; choose: (t: Team) => void }) {
   const { colors, uiStyles } = useTheme();
+  const [safety, showSafety] = useState(false);
+  const { counts, refresh } = useUnread();
+  const unread = (id: string) => counts.find(c => c.room_id === id)?.total ?? 0;
+  const teamUnread = (id: string) => counts.reduce((n, c) => n + (c.team_id === id ? Number(c.total) : 0), 0);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [people, setPeople] = useState<Person[]>([]);
   const [roomId, setRoomId] = useState('');
@@ -88,11 +94,17 @@ function Inbox({ user, team, teams, choose }: { user: string; team: Team; teams:
       p_team: team.id, p_users: ids, p_title: mode === 'group' ? name.trim() : null,
     });
     setBusy(false);
-    if (result.error) { setError('Unable to start chat. Refresh and check the team members.'); return; }
+    if (result.error) { setError('Chat unavailable. Check membership, age verification and posting permissions.'); return; }
     reset();
     setRoomId(result.data);
     reload(n => n + 1);
   }
+
+  if (safety) return <Screen tab="Messages">
+    <Heading title="Chat safety" subtitle={team.name} />
+    <SafetyPanel team={team.id} names={names} admin={team.role === 'admin'}
+      close={() => { showSafety(false); refresh(); reload(n => n + 1); }} />
+  </Screen>;
 
   if (room) return <Conversation key={room.id} user={user} room={room.id} title={title(room)}
     subtitle={team.name + (room.kind === 'group' ? ' / ' + room.participants.map(id => names.get(id) ?? 'Former teammate').join(', ') : '')}
@@ -103,7 +115,7 @@ function Inbox({ user, team, teams, choose }: { user: string; team: Team; teams:
     {error && <Notice error>{error}</Notice>}
     {mode ? <>
       {mode === 'group' && <Field label="Group name" placeholder="125 pounders" value={name} onChangeText={setName} maxLength={80} />}
-      <Notice>{mode === 'direct' ? 'Choose a teammate or coach.' : 'Choose members. You are included automatically.'}</Notice>
+      <Notice>{mode === 'direct' ? 'Direct messages require verified adults together or verified youth teammates together.' : 'Include at least three people, including yourself. Groups need two verified adults or all verified youth teammates.'}</Notice>
       {people.length < 2 && <Notice>No other teammates yet.</Notice>}
       {people.filter(p => p.id !== user).map(p => {
         const checked = selected.includes(p.id);
@@ -115,7 +127,7 @@ function Inbox({ user, team, teams, choose }: { user: string; team: Team; teams:
           <Text style={uiStyles.small}>{p.role === 'admin' ? 'Coach' : p.role}{checked ? ' / Selected' : ''}</Text>
         </Pressable>;
       })}
-      {mode === 'group' && <Button title={'Create group (' + (selected.length + 1) + ')'} disabled={busy || !name.trim() || !selected.length}
+      {mode === 'group' && <Button title={'Create group (' + (selected.length + 1) + ')'} disabled={busy || !name.trim() || selected.length < 2}
         onPress={() => create(selected)} />}
       <Button title="Cancel" secondary disabled={busy} onPress={reset} />
     </> : <>
@@ -123,16 +135,17 @@ function Inbox({ user, team, teams, choose }: { user: string; team: Team; teams:
         {teams.map(t => <Pressable key={t.id} accessibilityRole="button" accessibilityState={{ selected: team.id === t.id }}
           style={{ padding: 12, borderRadius: 20, backgroundColor: team.id === t.id ? colors.blue : colors.surface }}
           onPress={() => choose(t)}>
-          <Text style={{ color: t.id === team.id ? '#fff' : colors.ink }}>{t.name}</Text>
+          <Text style={{ color: t.id === team.id ? '#fff' : colors.ink }}>{t.name}{teamUnread(t.id) > 0 ? ' (' + teamUnread(t.id) + ')' : ''}</Text>
         </Pressable>)}
       </View>}
       {rooms.map(r => <Pressable key={r.id} accessibilityRole="button" style={uiStyles.card} onPress={() => setRoomId(r.id)}>
-        <Text style={uiStyles.cardTitle}>{title(r)}</Text>
+        <Text style={uiStyles.cardTitle}>{title(r)}{unread(r.id) > 0 ? '  /  ' + unread(r.id) + ' unread' : ''}</Text>
         <Text style={uiStyles.small}>{r.kind === 'team' ? 'Everyone on this team' : r.kind === 'direct' ? 'Direct message' : 'Group / ' + r.participants.length + ' members'}</Text>
       </Pressable>)}
       <Button title="New direct message" onPress={() => setMode('direct')} />
       <Button title="New group" secondary onPress={() => setMode('group')} />
-      <Button title="Refresh" secondary onPress={() => reload(n => n + 1)} />
+      <Button title={team.role === 'admin' ? 'Safety and moderation' : 'Chat safety'} secondary onPress={() => showSafety(true)} />
+      <Button title="Refresh" secondary onPress={() => { refresh(); reload(n => n + 1); }} />
     </>}
   </Screen>;
 }

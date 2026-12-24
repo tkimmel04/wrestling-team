@@ -1,3 +1,4 @@
+import { useUnread } from '@/lib/unread';
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -40,6 +41,7 @@ export function useTheme() {
 
 export function Screen({ children, tab, fixed }: { fixed?: boolean; children: ReactNode; tab?: 'Home' | 'Calendar' | 'Teams' | 'Messages' }) {
   const { styles, colors } = useTheme();
+  const unread = useUnread().counts.reduce((sum, item) => sum + Number(item.total), 0);
   const [open, setOpen] = useState(false);
   return <SafeAreaView style={styles.safe}>
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 22, paddingTop: 8 }}>
@@ -61,7 +63,7 @@ export function Screen({ children, tab, fixed }: { fixed?: boolean; children: Re
       {(['Home', 'Calendar', 'Messages'] as const).map(name => {
         const active = tab === name;
         const tint = active ? '#fff' : colors.muted;
-        return <Pressable key={name} accessibilityRole="tab" accessibilityLabel={name} accessibilityState={{ selected: active }}
+        return <Pressable key={name} accessibilityRole="tab" accessibilityLabel={name === 'Messages' ? name + ', ' + unread + ' unread' : name} accessibilityState={{ selected: active }}
           onPress={() => {
             setOpen(false);
             if (!active) router.replace(name === 'Home' ? '/home' : name === 'Calendar' ? './calendar' : './messages');
@@ -76,6 +78,9 @@ export function Screen({ children, tab, fixed }: { fixed?: boolean; children: Re
               <View style={{ marginTop: -9, height: 10, borderWidth: 2, borderTopWidth: 0, borderColor: tint }} />
             </View> : <View style={{ width: 19, height: 18, borderRadius: 4, borderWidth: 2, borderColor: tint }}>
               <View style={{ marginTop: 3, height: 2, backgroundColor: tint }} />
+            </View>}
+            {name === 'Messages' && unread > 0 && <View style={{ position: 'absolute', right: -9, top: -4, borderRadius: 14, backgroundColor: '#B92442', paddingHorizontal: 6, paddingVertical: 2 }}>
+              <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>{unread > 99 ? '99+' : unread}</Text>
             </View>}
           </View>
           <Text style={{ color: active ? colors.accent : colors.muted, fontWeight: '700', fontSize: 12 }}>{name}</Text>

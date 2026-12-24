@@ -57,7 +57,7 @@ Roster details, weight history, and parent-to-wrestler linking are next. **Do no
 
 Existing Supabase projects run migrations/004_chats.sql and then migrations/005_chat_alerts.sql from the supabase directory, after 001-003. New projects run supabase/schema.sql once. This uses Supabase Storage, Realtime and pg_net. The private chat-files bucket is created by 004. The app uses only the existing publishable key. Never ship a service role key.
 
-Team chat includes all current members, including legacy members, and exposes earlier team messages to new members. Direct and named rooms require both current membership and a participant match. Attachments use a short-lived 60-second download link. Treat links like private data. A file already downloaded cannot be recalled. Limit 10 MB per file. Use the + button to select a file. Messages and uploads currently have no automatic retention period.
+See Chat safety and activity below for migration 006 and posting restrictions. Team chat includes all current members, including legacy members, and exposes earlier team messages to new members. Direct and named rooms require both current membership and a participant match. Attachments use a short-lived 60-second download link. Treat links like private data. A file already downloaded cannot be recalled. Limit 10 MB per file. Use the + button to select a file. Messages and uploads currently have no automatic retention period.
 
 ### Phone alerts
 
@@ -70,3 +70,52 @@ Team chat includes all current members, including legacy members, and exposes ea
 ### Local SQL test
 
 Run node tests/chat-sql.cjs with the absolute path to a PGlite 0.6.4 dist/index.cjs as its argument. This runs in memory, stubs Supabase auth, storage metadata and the outbound HTTP queue and sends no notifications. It does not validate live service configuration.
+
+## Chat safety and activity
+
+Existing projects apply supabase/migrations/006_chat_safety.sql once after 005. New projects use schema.sql only. Update all clients before the pilot. The migration adds no age records or external reporting service.
+
+### Pilot rules
+
+- Private messaging starts locked. A trusted operator verifies accounts outside the app. The signup checkbox, team ownership and self-selected roles do not establish age. Never ask for identity documents in chat.
+- Direct messages allow two verified adults or two verified youth non-admin teammates. Two eligible posters in a team room follow the same rule. Existing participants retain readable history for reporting, subject to blocks and moderation.
+- Named groups require three or more eligible participants and either two verified adults or entirely verified youth non-admin teammates. Team-wide rooms with three or more eligible posters stay open without verification. These rules cannot ensure someone else actually observes a conversation.
+- Message Options lets a recipient report a message or block the sender globally. Report before blocking. Both directions lose visibility of each other's messages, reactions and attachments, and receive no alerts from each other. Other people in shared rooms can still see messages. Existing signed links can last 60 seconds. Downloaded copies cannot be revoked.
+- Messages > Safety and moderation lets a team owner review reported text, filenames and reasons without reporter IDs, hide or dismiss posts, and suspend or restore posting on that team. Suspensions do not revoke reading. A user can unblock from Chat safety.
+- The operator must monitor owner reports manually. There is no automated escalation. Assign someone independent of the teams to review the queue before inviting youth. Keep database administration restricted to trusted operators.
+
+### Operator SQL
+
+Use the Supabase SQL Editor with privileged access. After independently checking age, substitute the account UUID, verified band (adult or youth) and last valid date. For youth set the date no later than the day before their 18th birthday. Delete the verification row to revoke it. Expired rows grant no eligibility.
+
+```sql
+insert into public.chat_verification(user_id, band, valid_until)
+values ('<account UUID>', '<verified band>', '<YYYY-MM-DD>')
+on conflict (user_id) do update
+set band = excluded.band, valid_until = excluded.valid_until;
+```
+
+Review unresolved reports about team owners. Never forward report details to an accused owner.
+
+```sql
+select a.id, a.created_at, a.reason, t.id as team_id, m.sender_id, m.id as message_id,
+       m.body, m.file_name
+from public.chat_reports a
+join public.chat_messages m on m.id = a.message_id
+join public.chat_rooms r on r.id = m.room_id
+join public.teams t on t.id = r.team_id
+where m.sender_id = t.owner_id and a.resolved_at is null
+order by a.created_at;
+```
+
+After review, record the disposition in your restricted operations process. For a violation, hide the post and suspend the owner from posting if warranted. Resolve the report after review. For a dismissal use only the final update.
+
+```sql
+update public.chat_messages set hidden = true where id = '<message UUID>';
+insert into public.chat_mutes(team_id, target) values ('<team UUID>', '<sender UUID>') on conflict do nothing;
+update public.chat_reports set resolved_at = now() where id = '<report UUID>';
+```
+
+### Device checks
+
+With two verified adults and a third teammate, check room and tab badges, foreground read state, typing expiry, reaction toggles, preview downloads, block and unblock, reports and moderation. Check a restricted pair cannot post text, react or upload files. Typing and reaction updates poll only the open foreground room every 2.5 seconds. Typing expires after five seconds. The app sends a typing flag only. Existing history starts unread until the latest visible message is opened.
